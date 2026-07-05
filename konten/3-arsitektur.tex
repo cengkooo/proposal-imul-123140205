@@ -1,68 +1,107 @@
-% Ubah judul dan label berikut sesuai dengan yang diinginkan.
-\section{Arsitektur}
-\label{sec:arsitektur}
+\section{Metode yang Diusulkan}
+\label{sec:metode}
 
-% Ubah paragraf-paragraf pada bagian ini sesuai dengan yang diinginkan.
+\subsection{Dataset}
 
-\subsection{Cetak Biru Roket}
-\label{subsec:cetakbiruroket}
+Penelitian ini menggunakan data historis harga saham harian empat
+emiten perbankan terbesar di Indonesia, yaitu BBCA (Bank Central
+Asia), BBRI (Bank Rakyat Indonesia), BBNI (Bank Negara Indonesia),
+dan BMRI (Bank Mandiri). Data bersumber dari dataset \emph{Complete
+Indonesia Stock Market (IDX) 2000--2024} yang mencakup 931 emiten
+dalam rentang tahun 2000 hingga
+2024~\cite{idxdataset}\footnote{\url{https://www.kaggle.com/datasets/eren2222/complete-indonesia-stock-exchange-idx-2000-2024/data}}.
+Sebagai pelengkap, dataset \emph{Indonesia Stock
+Market (IDX) 2020--2024 w/ Foreign} yang mencakup data kepemilikan
+asing digunakan secara opsional dalam studi ablasi untuk mengukur
+dampak penambahan fitur tersebut terhadap performa
+model~\cite{idxforeign}\footnote{\url{https://www.kaggle.com/datasets/eren2222/indonesia-stock-exchange-idx-historical-price}}.
+Evaluasi utama tetap menggunakan rentang 2000--2024 dari dataset
+pertama agar validasi walk-forward dapat dilakukan secara
+komprehensif dalam jangka panjang.
 
-Pada cetak biru yang tertera pada Gambar \ref{fig:cetakbiru}. \lipsum[8]
+\subsection{Preprocessing}
 
-% Contoh input gambar pada kolom.
-\begin{figure} [ht]
-  \centering
-  % Ubah sesuai dengan nama file gambar dan ukuran yang akan digunakan.
-  \includegraphics[width=0.4\textwidth]{gambar/cetakbiru.jpg}
+Data harga saham ditransformasi menjadi log-return untuk memenuhi
+asumsi stasioneritas, yang akan divalidasi menggunakan uji
+Augmented Dickey-Fuller (ADF). Selanjutnya dilakukan feature
+engineering untuk menghasilkan indikator teknikal meliputi RSI,
+MACD, Bollinger Bands, volatilitas historis, dan rasio volume
+menggunakan pustaka \texttt{pandas-ta}. Input untuk GRU akan
+dinormalisasi menggunakan StandardScaler yang di-fit hanya pada data
+training fold dan ditransformasikan ke data validation/test fold
+secara terpisah di setiap iterasi walk-forward untuk menghindari
+look-ahead bias. Untuk menjaga kausalitas temporal, validasi
+dilakukan menggunakan TimeSeriesSplit dari scikit-learn secara
+walk-forward, bukan k-fold acak.
 
-  % Ubah sesuai dengan keterangan gambar yang diinginkan.
-  \caption{Cetak biru roket yang akan diuji coba. \cite{cetakbiruspacex}}
-  \label{fig:cetakbiru}
-\end{figure}
+\subsection{Arsitektur Model Hibrida}
 
-\lipsum[9-10]
+Arsitektur hibrida yang diusulkan menggunakan pendekatan sequential
+training dua tahap. Pada tahap pertama, GRU (Gated Recurrent Unit)
+dibangun menggunakan PyTorch dengan 1--2 layer dan \emph{hidden
+dimension} yang dioptimasi. GRU dilatih secara supervised untuk
+memprediksi return \(t+1\) dari sekuens harga dan fitur teknikal
+historis, kemudian representasi temporal laten dari lapisan
+tersembunyi terakhir diekstraksi. Representasi ini merupakan
+encoding sekuensial yang sudah mengandung informasi temporal
+jangka panjang, dan dapat direduksi dimensinya secara opsional
+menggunakan PCA jika jumlah hidden unit cukup besar untuk
+menghindari overfitting pada XGBoost.
 
-\subsection{Lorem Ipsum}
-\label{subsec:loremipsum}
+Setelah ekstraksi hidden state, GRU di-freeze dan tahap dua dimulai.
+Hidden state hasil ekstraksi dikonkatenasi dengan fitur teknikal asli
+sebagai input untuk XGBoost Regressor yang memprediksi return pada
+periode \(t+1\). Konkatenasi ini bertujuan memberikan XGBoost akses
+langsung ke fitur mentah selain representasi temporal, mengingat
+XGBoost unggul dalam menangkap interaksi non-linear pada fitur
+tabular mentah. Untuk meminimalkan risiko information leakage, GRU
+tidak di-fine-tune bersama XGBoost; GRU hanya berperan sebagai
+fixed encoder setelah pelatihan awal. Rasional dari arsitektur ini
+adalah GRU menangani sinyal sekuensial non-stasioner secara implisit,
+sementara XGBoost menangani interaksi non-linear antar fitur secara
+eksplisit dan robust terhadap fitur noise.
 
-\lipsum[11]
+\subsection{Model Pembanding}
 
-% Contoh pembuatan tabel.
-\begin{table}
-  \caption{Contoh tabel sederhana}
-  \label{tab:tabelsederhana}
-  \centering
-  \begin{tabular}{lll}
-    \toprule
-    Heading1 & Heading2 & Heading3  \\
-    \midrule
-    One      & Two      & Three     \\
-    Four     & Five     & Six       \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+Untuk mengukur efektivitas model hibrida, tiga model baseline akan
+digunakan:
+(1) GRU tunggal berbasis PyTorch sebagai baseline deep learning,
+(2) XGBoost tunggal sebagai baseline machine learning klasik, dan
+(3) ARIMA-GARCH, yaitu ARIMA untuk memodelkan mean return dan
+GARCH(1,1) untuk memodelkan residual volatilitas, sebagai baseline
+ekonometrika. Sebagai tambahan opsional yang hanya dilakukan jika
+waktu komputasi memungkinkan, dua model \emph{foundation time-series}
+dapat digunakan sebagai sanity-check: Amazon Chronos-T5-Small dari
+Hugging Face secara zero-shot, dan AutoGluon-TimeSeries sebagai
+quick benchmark otomatis.
 
-% Contoh pembuatan potongan kode.
-\begin{lstlisting}[
-  language=C++,
-  caption={Program halo dunia.},
-  label={lst:halodunia}
-]
-#include <iostream>
+\subsection{Optimasi Hyperparameter}
 
-int main() {
-    std::cout << "Halo Dunia!";
-    return 0;
-}
-\end{lstlisting}
+Optimasi hyperparameter dilakukan menggunakan Optuna dengan TPE
+(Tree-structured Parzen Estimator) sampler. Untuk GRU, parameter
+yang dioptimasi meliputi jumlah layer (1--2), hidden dimension
+(32--128), dropout (0,1--0,3), dan learning rate (Adam). Untuk
+XGBoost, parameter meliputi max\_depth (3--10), learning\_rate
+(0,01--0,1), dan n\_estimators (100--500). Jumlah trial dibatasi
+sekitar 30--50 trial per model dengan mempertimbangkan keterbatasan
+komputasi dengan memanfaatkan GPU Google Colab free-tier. Sebagai
+rencana mitigasi, apabila waktu komputasi tidak mencukupi, jumlah
+trial dapat diturunkan menjadi 20 trial per model atau jumlah emiten
+dibatasi pada dua emiten dengan kapitalisasi pasar terbesar untuk
+eksperimen utama. Estimasi waktu komputasi akan diukur pada
+tahap awal eksperimen untuk menentukan strategi yang tepat.
 
-\lipsum[12]
+\subsection{Evaluasi}
 
-% Contoh pembuatan daftar.
-\begin{enumerate}
-  \item \lipsum[13][1-4]
-  \item \lipsum[13][5-8]
-  \item \lipsum[13][9-12]
-\end{enumerate}
-
-\lipsum[14-15]
+Performa model dievaluasi menggunakan tiga metrik utama: RMSE (Root
+Mean Square Error), MAE (Mean Absolute Error), dan MAPE (Mean
+Absolute Percentage Error). Selain metrik akurasi numerik, metrik
+Directional Accuracy (DA) juga digunakan untuk mengukur persentase
+prediksi yang benar dalam menentukan arah pergerakan return (naik
+atau turun), karena metrik ini relevan secara praktis untuk
+pengambilan keputusan investasi. Untuk memastikan bahwa perbedaan
+performa antara model hibrida dan baseline tidak terjadi secara
+kebetulan, dilakukan uji signifikansi statistik Diebold-Mariano.
+Studi kasus akan dilakukan pada empat emiten perbankan besar
+Indonesia agar hasil dapat dibandingkan secara silang dan diperoleh
+generalisasi yang lebih kuat.

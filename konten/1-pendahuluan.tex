@@ -1,12 +1,78 @@
-% Ubah judul dan label berikut sesuai dengan yang diinginkan.
 \section{Pendahuluan}
 \label{sec:pendahuluan}
 
-% Ubah paragraf-paragraf pada bagian ini sesuai dengan yang diinginkan.
+\subsection{Latar Belakang dan State of the Art}
 
-Pesatnya perkembangan roket yang merupakan \lipsum[2-4]
+Pasar keuangan merupakan sistem adaptif kompleks dengan rasio
+sinyal-ke-kebisingan yang rendah, non-stasioneritas, dan pergerakan
+non-linear yang sulit ditangkap oleh model klasik seperti ARIMA dan
+GARCH~\cite{shi2022attention}. Model-model ekonometrika tradisional
+tidak dapat mendeskripsikan non-linearitas data finansial dan tidak
+mencapai hasil memuaskan dalam prediksi harga saham, sehingga
+pendekatan berbasis neural network dengan kemampuan generalisasi
+non-linear yang kuat mulai diusulkan.
 
-Pembahasan pada paper ini dimulai dengan presentasi mengenai penelitian lain (Bagian \ref{sec:penelitianterkait}).
-Kemudian dilanjutkan dengan penjelasan mengenai arsitektur dari sistem yang dibuat (Bagian \ref{sec:arsitektur}).
-Berdasarkan hal tersebut, kami menunjukkan lorem ipsum (Bagian \ref{sec:loremipsum}).
-Terakhir, didapatkan kesimpulan dari penelitian yang telah dilakukan (Bagian \ref{sec:kesimpulan}).
+Perkembangan machine learning membuka dua jalur riset utama dalam
+pemodelan data finansial. Jalur pertama adalah deep learning
+sekuensial (RNN, LSTM, dan GRU) yang unggul dalam menangkap
+dependensi temporal jangka panjang. Di antara ketiganya, GRU
+(Gated Recurrent Unit) menunjukkan keseimbangan terbaik antara
+kemampuan memori jangka panjang dan efisiensi parameter, serta
+lebih unggul dibanding Vanilla RNN dan LSTM dalam prediksi harga
+saham pada beberapa studi~\cite{comparison2023}. Jalur kedua adalah
+Gradient Boosting Decision Trees (GBDT) seperti XGBoost dan
+LightGBM yang unggul pada data tabular berfitur banyak dengan
+tingkat kebisingan tinggi~\cite{grinsztajn2022}.
+
+Riset terbaru menunjukkan bahwa pendekatan hibrida, bukan model
+tunggal, memberikan hasil paling konsisten. Sebuah studi
+mengusulkan model hybrid attention-based CNN-LSTM dan XGBoost yang
+mengintegrasikan arsitektur deep learning dengan regressor XGBoost
+dalam hubungan non-linear untuk meningkatkan akurasi
+prediksi~\cite{shi2022attention}. Pendekatan dua tahap terbukti
+efektif: XGBoost digunakan di tahap pertama untuk menyaring fitur
+signifikan, kemudian dimasukkan ke LSTM untuk
+prediksi~\cite{hybrid2026,xgblstm2023}. Riset lain secara spesifik mengusulkan
+model GRU-XGBoost dengan mekanisme attention yang menghasilkan
+prediksi RMSE lebih baik dibanding SVM dan LSTM pada data S\&P
+500~\cite{gruxgb2022}.
+
+\subsection{Kesenjangan Riset}
+
+Mayoritas riset hibrida GRU/LSTM-XGBoost yang ada menggunakan data
+pasar maju seperti Amerika Serikat (S\&P 500, NASDAQ), India (Nifty
+50), atau Tiongkok (SSE, CSI 300). Studi khusus saham perbankan
+Indonesia dengan arsitektur hibrida PyTorch-native masih sangat
+terbatas. Pasar modal Indonesia memiliki karakteristik berbeda
+seperti kapitalisasi pasar yang lebih kecil, volatilitas yang
+dipengaruhi sentimen ritel dominan, dan likuiditas yang lebih rendah
+dibanding pasar maju. Karakteristik ini memerlukan pendekatan
+model tersendiri. Kebanyakan riset yang ada juga menempatkan XGBoost
+hanya sebagai feature selector di awal atau fine-tuner di akhir,
+tanpa eksplorasi sistematis mengenai urutan integrasi mana yang
+optimal untuk data dengan profil risiko seperti Indonesia. Selain
+itu, protokol validasi walk-forward dan optimasi hyperparameter
+berbasis Optuna belum banyak diterapkan secara ketat bersamaan dalam
+studi hybrid GRU-XGBoost pada emiten Bursa Efek Indonesia.
+
+\subsection{Rumusan Masalah}
+
+Model tunggal GRU cenderung overfit pada fitur teknikal yang
+noisy, sementara model tunggal XGBoost kurang optimal menangkap
+dependensi temporal jangka panjang pada data return saham.
+Berdasarkan hal tersebut, rumusan masalah penelitian ini adalah:
+bagaimana representasi laten dari GRU dapat diekstraksi dan
+diintegrasikan secara optimal ke XGBoost untuk meningkatkan akurasi
+prediksi return saham perbankan Indonesia dibanding model tunggal
+masing-masing?
+
+\subsection{Tujuan Penelitian}
+
+Penelitian ini bertujuan membangun dan mengevaluasi model hibrida
+GRU-XGBoost, di mana GRU (PyTorch) berperan sebagai ekstraktor
+fitur temporal laten dan XGBoost sebagai regressor non-linear
+akhir, untuk memprediksi return saham emiten perbankan pada Bursa
+Efek Indonesia. Performa model hibrida akan dibandingkan terhadap
+baseline GRU tunggal dan XGBoost tunggal menggunakan metrik
+RMSE/MAE/MAPE dengan protokol walk-forward validation yang ketat
+serta uji signifikansi Diebold-Mariano.

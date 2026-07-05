@@ -1,21 +1,33 @@
-% Mengubah keterangan `Abstract` ke bahasa indonesia.
-% Hapus bagian ini untuk mengembalikan ke format awal.
 \renewcommand\abstractname{Abstrak}
 
 \begin{abstract}
 
-  % Ubah paragraf berikut sesuai dengan abstrak dari penelitian.
-  Pada penelitian ini kami mengajukan \lipsum[1][1-12]
+  Pasar keuangan merupakan sistem adaptif kompleks dengan rasio
+  sinyal-ke-kebisingan yang rendah dan pergerakan non-linear yang sulit
+  ditangkap model klasik seperti ARIMA. Perkembangan machine learning
+  membuka dua jalur riset utama: deep learning sekuensial (GRU/LSTM)
+  yang unggul menangkap dependensi temporal, dan gradient boosting
+  (XGBoost) yang unggul pada data tabular berfitur banyak. Pendekatan
+  hibrida menjanjikan hasil lebih konsisten dibanding model tunggal.
+  Penelitian ini mengusulkan model hibrida GRU-XGBoost di mana GRU
+  berbasis PyTorch berperan sebagai ekstraktor fitur temporal laten dan
+  XGBoost sebagai regressor non-linear akhir untuk memprediksi return
+  saham emiten perbankan Indonesia (BBCA, BBRI, BBNI, BMRI). Model
+  akan dievaluasi menggunakan metrik RMSE, MAE, dan MAPE dengan
+  protokol walk-forward validation serta diuji signifikansinya
+  menggunakan Diebold-Mariano test. Optimasi hyperparameter dilakukan
+  menggunakan Optuna dengan TPE sampler. Performa model hibrida akan
+  dibandingkan terhadap baseline GRU tunggal, XGBoost tunggal, dan
+  ARIMA/GARCH untuk mengetahui efektivitas integrasi arsitektur hibrida
+  pada konteks pasar modal Indonesia.
 
 \end{abstract}
 
-% Mengubah keterangan `Index terms` ke bahasa indonesia.
-% Hapus bagian ini untuk mengembalikan ke format awal.
 \renewcommand\IEEEkeywordsname{Kata kunci}
 
 \begin{IEEEkeywords}
 
-  % Ubah kata-kata berikut sesuai dengan kata kunci dari penelitian.
-  Roket, Anti-gravitasi, Energi, Angkasa.
+  GRU, XGBoost, model hibrida, prediksi saham, return saham, pasar
+  modal Indonesia, walk-forward validation, Optuna.
 
 \end{IEEEkeywords}
